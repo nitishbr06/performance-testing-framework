@@ -1,0 +1,14 @@
+
+# Python
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables
+.env
+
+# OS files
+.DS_Store
+
+# Generated reports (keep report examples and charts in Git)
