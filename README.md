@@ -51,6 +51,14 @@ flowchart TD
     H --> J[Throughput Chart]
     H --> K[Response Time Chart]
 ```
+### Architecture Workflow
+
+1. k6 generates HTTP traffic against the FastAPI application.
+2. FastAPI exposes application metrics through `/metrics`.
+3. Prometheus scrapes application metrics at five-second intervals.
+4. Grafana queries Prometheus and displays performance metrics.
+5. k6 exports test execution summaries as JSON files.
+6. Python processes JSON results and generates Markdown reports and charts.
 
 ## Project Structure
 
@@ -356,11 +364,3 @@ It generates PASS/FAIL status for each load level and an overall execution summa
 - Add configurable performance thresholds by environment.
 - Compare performance trends across multiple test executions.
 
-### Architecture Workflow
-
-1. k6 generates HTTP traffic against the FastAPI application.
-2. FastAPI exposes application metrics through `/metrics`.
-3. Prometheus scrapes application metrics at five-second intervals.
-4. Grafana queries Prometheus and displays performance metrics.
-5. k6 exports test execution summaries as JSON files.
-6. Python processes JSON results and generates Markdown reports and charts.
