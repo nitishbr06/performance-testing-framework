@@ -9,6 +9,8 @@ This project demonstrates an end-to-end performance testing approach covering lo
 
 A sample FastAPI application acts as the Application Under Test (AUT). k6 generates concurrent user traffic, Prometheus collects application metrics, and Grafana visualizes performance trends through dashboards.
 
+The framework also integrates **cAdvisor** to monitor Docker container-level resource utilization, including CPU and memory usage. These metrics are collected by Prometheus and visualized through Grafana dashboards, providing visibility into application and container performance during load tests.
+
 Python processes k6 summary JSON files and generates performance reports with charts.
 
 ### Project Objectives
@@ -31,6 +33,7 @@ Python processes k6 summary JSON files and generates performance reports with ch
 | k6 | Load and performance testing |
 | Prometheus | Application metrics collection |
 | Grafana | Performance dashboards and visualization |
+| cAdvisor | Docker container CPU and memory monitoring |
 | Docker Compose | Monitoring infrastructure orchestration |
 | Matplotlib | Performance charts and graphs |
 | Git | Version control |
