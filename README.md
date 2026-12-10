@@ -39,17 +39,16 @@ Python processes k6 summary JSON files and generates performance reports with ch
 
 ```mermaid
 flowchart TD
-    A[Performance Tester] --> B[k6 Load Generator]
+    A[Performance Test Engineer] --> B[k6 Performance Tests]
     B --> C[FastAPI Application]
     C --> D[Application Metrics]
     D --> E[Prometheus]
-    E --> F[Grafana Dashboard]
-
-    B --> G[k6 JSON Summary]
-    G --> H[Python Reporting Script]
-    H --> I[Performance Report]
-    H --> J[Throughput Chart]
-    H --> K[Response Time Chart]
+    F[cAdvisor] --> E
+    E --> G[Grafana Dashboard]
+    B --> H[JSON Test Results]
+    H --> I[Python Reporting Script]
+    I --> J[Markdown Report and Charts]
+    K[GitHub Actions] --> B
 ```
 ### Architecture Workflow
 
@@ -64,6 +63,10 @@ flowchart TD
 
 ```text
 performance-testing-framework/
+│
+├── .github/
+│   └── workflows/
+│       └── performance-tests.yml
 │
 ├── app/
 │   └── main.py
@@ -112,7 +115,8 @@ performance-testing-framework/
 
 Install the following tools:
 
-- Python 3.14+
+- Python 3.14+ for local development
+- GitHub Actions uses Python 3.13
 - k6
 - Docker Desktop
 - Git
@@ -120,7 +124,7 @@ Install the following tools:
 ### 1. Clone the Repository
 
 ```bash
-git clone <your-github-repository-url>
+git clone https://github.com/nitishbr06/performance-testing-framework.git
 cd performance-testing-framework
 ```
 
@@ -190,7 +194,10 @@ docker compose down
 |---|---|
 | Smoke Test | Verify application behavior under minimal load |
 | Load Test | Evaluate performance under increasing concurrent users |
-| Scalability Test | Observe throughput and response-time trends as load increases |
+| Scalability Test | Observe throughput and response-time trends |
+| Mixed Workload Test | Execute concurrent GET and POST operations |
+| Stress Test | Evaluate behavior under progressively increasing load |
+| Endurance Test | Observe behavior under sustained load |
 
 ### Load Test Configuration
 
@@ -406,23 +413,77 @@ The reporting utility independently evaluates:
 
 It generates PASS/FAIL status for each load level and an overall execution summary.
 
+## CI/CD Integration – GitHub Actions
+
+The framework integrates GitHub Actions to automate performance test execution.
+
+### Workflow Triggers
+
+- Push to the main branch.
+- Pull requests targeting the main branch.
+- Manual execution through GitHub Actions.
+
+### Pipeline Execution
+
+1. Checkout the repository.
+2. Set up Python 3.13.
+3. Install Python dependencies.
+4. Set up k6.
+5. Start the FastAPI application.
+6. Verify application health.
+7. Execute the k6 smoke test.
+8. Execute the k6 load test.
+9. Upload test execution summaries as GitHub Actions artifacts.
+
+### Test Execution Scope
+
+The CI pipeline executes lightweight smoke and load tests.
+
+Stress and endurance tests are executed separately to avoid running heavier workloads on every code change.
+
+### Test Artifacts
+
+The workflow uploads:
+
+- `ci-smoke-summary.json`
+- `ci-load-summary.json`
+
+Artifacts are retained for 14 days.
+
+GitHub Actions workflow:
+
+`.github/workflows/performance-tests.yml`
+
+[View GitHub Actions Pipeline](https://github.com/nitishbr06/performance-testing-framework/actions)
+
 ## Limitations
 
 - The FastAPI application uses in-memory data rather than a persistent database.
-- The application and k6 load generator run on the same MacBook.
-- The current workload tests the GET `/products` endpoint.
-- Each k6 iteration includes a one-second sleep, creating a paced workload.
-- Results represent a local test environment and cannot be treated as production capacity benchmarks.
-- Grafana and Prometheus currently monitor application metrics; host-level infrastructure monitoring can be expanded.
+- The application and k6 load generator run on the same MacBook, so results are specific to the local test environment.
+- Baseline load tests primarily exercise the GET `/products` endpoint; mixed workload testing additionally covers GET `/products` and POST `/orders`.
+- Each k6 iteration includes a one-second sleep, creating a paced workload rather than an unrestricted maximum-throughput test.
+- cAdvisor monitors container-level CPU and memory utilization; comprehensive host-level macOS monitoring is not included.
+- The GitHub Actions pipeline executes smoke and lightweight load tests. Stress and endurance tests remain separate executions.
+- Results should not be interpreted as production capacity benchmarks.
 
 ## Future Enhancements
 
-- Integrate automated performance test execution into GitHub Actions CI/CD.
 - Add spike testing to evaluate application behavior during sudden traffic surges.
 - Introduce database-backed application scenarios for more realistic testing.
 - Add configurable performance thresholds for different environments.
 - Implement historical performance trend analysis across test executions.
 - Explore distributed load generation to simulate larger workloads.
+- Extend infrastructure monitoring with host-level resource metrics.
+
+## Conclusion
+
+This project demonstrates an end-to-end performance testing framework covering load generation, application monitoring, metrics analysis, automated reporting, and CI/CD execution.
+
+Using k6, FastAPI, Prometheus, Grafana, cAdvisor, Python, and GitHub Actions, the framework provides a structured approach to evaluating application behavior under different workloads.
+
+The implementation establishes a foundation for identifying performance bottlenecks, monitoring application and container health, analyzing response-time trends, and validating performance thresholds.
+
+The framework can be extended with database-backed scenarios, spike testing, distributed load generation, and deeper infrastructure monitoring.
 
 ## Author
 
