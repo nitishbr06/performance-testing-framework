@@ -1,0 +1,76 @@
+
+name: Performance Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  performance-tests:
+    name: Run k6 Performance Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Start FastAPI application
+        run: |
+          nohup python -m uvicorn app.main:app \
+            --host 127.0.0.1 \
+            --port 8000 > /tmp/fastapi.log 2>&1 &
+
+      - name: Wait for application
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              echo "FastAPI is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "FastAPI failed to start"
+          cat /tmp/fastapi.log
+          exit 1
+
+      - name: Run k6 smoke test
+        run: |
+          k6 run \
+            --summary-export=reports/ci-smoke-summary.json \
+            tests/performance/smoke_test.js
+
+      - name: Run k6 load test
+        run: |
+          k6 run \
+            --summary-export=reports/ci-load-summary.json \
+            tests/performance/load_test.js
+
+      - name: Upload performance test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-performance-results
+          path: |
+            reports/ci-smoke-summary.json
+            reports/ci-load-summary.json
+          if-no-files-found: warn
+          retention-days: 14
