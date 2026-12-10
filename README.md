@@ -79,7 +79,10 @@ performance-testing-framework/
 │       ├── load_test_250vus.js
 │       ├── load_test_500vus.js
 │       ├── load_test_750vus.js
-│       └── load_test_1000vus.js
+│       ├── load_test_1000vus.js
+│       ├── mixed_workload.js
+│       ├── stress_test.js
+│       └── endurance_test.js
 │
 ├── monitoring/
 │   └── prometheus/
@@ -89,14 +92,16 @@ performance-testing-framework/
 │   └── validate_results.py
 │
 ├── results/
-│   └── summary_<vus>.json
+│   └── summary_<vus>vus.json
 │
 ├── reports/
 │   ├── performance_report.md
 │   ├── throughput_chart.png
-│   └── response_time_chart.png
+│   ├── response_time_chart.png
+│   └── grafana-dashboard.png
 │
 ├── docker-compose.yml
+├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
@@ -249,6 +254,55 @@ The following results were collected from the local FastAPI application using k6
 | 750 | 34041 | 561.91 | 2.08 | 4.79 | 0% | PASS |
 | 1000 | 45386 | 749.86 | 2.30 | 5.81 | 0% | PASS |
 
+### Additional Performance Test Scenarios
+
+#### 1. Mixed Workload Test
+
+Executed concurrent GET `/products` and POST `/orders` requests using 5 virtual users.
+
+| Metric | Result |
+|---|---:|
+| Total Requests | 282 |
+| Throughput | 8.03 RPS |
+| Average Response Time | 1.26 ms |
+| p95 Response Time | 2.96 ms |
+| HTTP Failure Rate | 0% |
+| Checks Passed | 100% |
+
+#### 2. Stress Test
+
+Gradually increased the workload from 25 to 500 virtual users to evaluate application behavior under increasing load.
+
+| Metric | Result |
+|---|---:|
+| Maximum Virtual Users | 500 |
+| Total Requests | 25,552 |
+| Throughput | 297.42 RPS |
+| Average Response Time | 2.85 ms |
+| p95 Response Time | 9.88 ms |
+| Maximum Response Time | 93.93 ms |
+| HTTP Failure Rate | 0% |
+| Checks Passed | 100% |
+
+#### 3. Endurance Test
+
+Maintained 25 virtual users for a seven-minute test to observe application stability under sustained load.
+
+| Metric | Result |
+|---|---:|
+| Virtual Users | 25 |
+| Duration | 7 minutes |
+| Total Requests | 17,976 |
+| Throughput | 42.77 RPS |
+| Average Response Time | 2.71 ms |
+| p95 Response Time | 7.19 ms |
+| HTTP Failure Rate | 0% |
+| Checks Passed | 100% |
+
+**Observation:** All three additional scenarios passed their configured performance thresholds. No HTTP failures or interrupted iterations were reported.
+
+**Test Environment Note:** These results were collected on a local machine where the FastAPI application and k6 load generator shared system resources. They represent local test observations, not production capacity guarantees.
+
 ### Performance Observations
 
 - All nine load levels passed the configured performance thresholds.
@@ -296,15 +350,22 @@ Key metrics include:
 - Python garbage collection metrics
 - Python runtime information
 
-### Grafana Dashboard
+### Grafana Performance Dashboard
 
-The Grafana dashboard contains five monitoring panels:
+The Grafana dashboard provides real-time visibility into application
+performance and container resource utilization.
 
-1. Total HTTP Requests
-2. Request Rate (RPS)
-3. Average Response Time (ms)
-4. 95th Percentile Response Time (p95)
-5. HTTP Requests by Status Code
+It includes:
+
+- Total HTTP Requests
+- Request Rate (RPS)
+- Average Response Time
+- 95th Percentile Response Time
+- HTTP Requests by Status Code
+- Container CPU Usage
+- Container Memory Usage
+
+![Grafana Performance Dashboard](reports/grafana-dashboard.png)
 
 ### Monitoring Workflow
 
@@ -356,11 +417,17 @@ It generates PASS/FAIL status for each load level and an overall execution summa
 
 ## Future Enhancements
 
-- Add database-backed application scenarios.
-- Introduce realistic mixed workloads covering GET and POST requests.
-- Implement stress, spike, and endurance testing.
-- Add CPU, memory, and container resource monitoring.
-- Integrate performance tests into GitHub Actions.
-- Add configurable performance thresholds by environment.
-- Compare performance trends across multiple test executions.
+- Integrate automated performance test execution into GitHub Actions CI/CD.
+- Add spike testing to evaluate application behavior during sudden traffic surges.
+- Introduce database-backed application scenarios for more realistic testing.
+- Add configurable performance thresholds for different environments.
+- Implement historical performance trend analysis across test executions.
+- Explore distributed load generation to simulate larger workloads.
 
+## Author
+
+**Nitish Bharadwaj R**
+
+Senior QA Engineer | Performance Testing | API & Automation Testing | AI Voice & Chatbot Evaluation
+
+GitHub: https://github.com/nitishbr06

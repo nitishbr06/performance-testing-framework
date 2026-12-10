@@ -1,4 +1,3 @@
-
 # Python
 venv/
 __pycache__/
@@ -11,4 +10,5 @@ __pycache__/
 # OS files
 .DS_Store
 
-# Generated reports (keep report examples and charts in Git)
+# Temporary test outputs
+*.log
