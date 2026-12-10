@@ -377,6 +377,16 @@ In addition to the current execution charts, the framework generates historical 
 
 These charts help identify performance trends and potential regressions over time.
 
+### Historical Performance Visualization
+
+**Historical p95 Response-Time Trends**
+
+![Historical Response-Time Trends](reports/historical_trends.png)
+
+**Historical Throughput Trends**
+
+![Historical Throughput Trends](reports/historical_throughput.png)
+
 ## Monitoring and Observability
 
 The framework uses Prometheus and Grafana to monitor application behavior during performance tests.
