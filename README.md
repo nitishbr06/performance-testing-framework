@@ -41,17 +41,27 @@ Python processes k6 summary JSON files and generates performance reports with ch
 ## Architecture
 
 ```mermaid
+
 flowchart TD
     A[Performance Test Engineer] --> B[k6 Performance Tests]
     B --> C[FastAPI Application]
+
     C --> D[Application Metrics]
     D --> E[Prometheus]
     F[cAdvisor] --> E
     E --> G[Grafana Dashboard]
+
     B --> H[JSON Test Results]
-    H --> I[Python Reporting Script]
-    I --> J[Markdown Report and Charts]
-    K[GitHub Actions] --> B
+    H --> I[validate_results.py]
+    I --> J[Performance Report and Charts]
+
+    H --> K[record_history.py]
+    K --> L[Performance History CSV]
+    L --> M[analyze_history.py]
+    M --> N[Regression Report and Historical Charts]
+
+    O[GitHub Actions] --> B
+
 ```
 ### Architecture Workflow
 
@@ -61,6 +71,8 @@ flowchart TD
 4. Grafana queries Prometheus and displays performance metrics.
 5. k6 exports test execution summaries as JSON files.
 6. Python processes JSON results and generates Markdown reports and charts.
+7. `record_history.py` appends performance metrics from each test execution to `results/performance_history.csv`.
+8. `analyze_history.py` compares recent executions, identifies potential performance regressions, and generates historical trend charts and a regression report.
 
 ## Project Structure
 
@@ -97,19 +109,19 @@ performance-testing-framework/
 │   ├── validate_results.py
 │   ├── record_history.py
 │   └── analyze_history.py
+│
 ├── results/
-│   └── summary_<vus>vus.json
-|   └── performance_history.csv
+│   ├── summary_<vus>vus.json
+│   └── performance_history.csv
 │
 ├── reports/
 │   ├── performance_report.md
 │   ├── throughput_chart.png
 │   ├── response_time_chart.png
-│   └── grafana-dashboard.png
-|   ├── regression_report.md
-|   ├── historical_trends.png
-|   └── historical_throughput.png
-│
+│   ├── grafana-dashboard.png
+│   ├── regression_report.md
+│   ├── historical_trends.png
+│   └── historical_throughput.png│
 ├── docker-compose.yml
 ├── requirements.txt
 ├── .gitignore
@@ -128,6 +140,10 @@ Install the following tools:
 - Docker Desktop
 - Git
 
+**Additional Tools:**
+- [Install k6](https://grafana.com/docs/k6/latest/set-up/install-k6/)
+- [Install Docker Desktop](https://docs.docker.com/desktop/)
+
 ### 1. Clone the Repository
 
 ```bash
@@ -144,9 +160,9 @@ source venv/bin/activate
 
 ### 3. Install Python Dependencies
 
-```python -m pip install -r requirements.txt
+```bash
+python -m pip install -r requirements.txt
 ```
-
 ### 4. Start FastAPI Application
 
 ```bash
@@ -256,17 +272,24 @@ k6 run --summary-export=results/summary_5vus.json tests/performance/load_test.js
 
 The following results were collected from the local FastAPI application using k6.
 
-| VUs | Total Requests | Throughput (RPS) | Avg Response (ms) | p95 (ms) | Error Rate | Status |
-|---:|---:|---:|---:|---:|---:|---|
-| 5 | 141 | 4.01 | 1.90 | 3.87 | 0% | PASS |
-| 10 | 409 | 8.14 | 1.61 | 2.88 | 0% | PASS |
-| 25 | 1141 | 18.96 | 1.49 | 3.44 | 0% | PASS |
-| 50 | 2275 | 37.62 | 2.04 | 4.76 | 0% | PASS |
-| 100 | 4542 | 75.11 | 1.92 | 4.84 | 0% | PASS |
-| 250 | 11351 | 187.55 | 2.03 | 5.11 | 0% | PASS |
-| 500 | 22694 | 374.96 | 1.96 | 4.88 | 0% | PASS |
-| 750 | 34041 | 561.91 | 2.08 | 4.79 | 0% | PASS |
-| 1000 | 45386 | 749.86 | 2.30 | 5.81 | 0% | PASS |
+| Virtual Users (VUs) | Requests | Throughput (RPS) | Avg Response (ms) | p95 Response (ms) | Error Rate | Status |
+|--------------------:|---------:|----------------:|------------------:|------------------:|-----------:|:------:|
+| 5     | 141    | 4.01   | 1.50 | 3.11  | 0% | PASS |
+| 10    | 408    | 8.14   | 1.54 | 2.92  | 0% | PASS |
+| 25    | 1,141  | 18.97  | 1.47 | 3.12  | 0% | PASS |
+| 50    | 2,277  | 37.65  | 1.59 | 3.41  | 0% | PASS |
+| 100   | 4,546  | 75.18  | 1.36 | 3.23  | 0% | PASS |
+| 250   | 11,359 | 187.57 | 1.83 | 4.80  | 0% | PASS |
+| 500   | 22,692 | 374.55 | 2.78 | 9.98  | 0% | PASS |
+| 750   | 33,937 | 559.06 | 4.47 | 20.40 | 0% | PASS |
+| 1000  | 45,274 | 746.23 | 5.34 | 26.76 | 0% | PASS |
+
+**Result:** All nine load test executions passed the configured performance thresholds, with 0% HTTP request failures and 100% check success.
+
+**Pass Criteria:**
+- p95 response time < 500 ms
+- HTTP error rate < 1%
+- Check success rate = 100%
 
 ### Additional Performance Test Scenarios
 
@@ -319,12 +342,11 @@ Maintained 25 virtual users for a seven-minute test to observe application stabi
 
 ### Performance Observations
 
-- All nine load levels passed the configured performance thresholds.
-- HTTP failure rate remained at 0%.
-- Functional checks maintained a 100% success rate.
-- Throughput increased as virtual-user load increased.
-- p95 response time remained below the configured 500 ms threshold.
-- No clear performance degradation point was observed up to 1000 VUs under this workload.
+- Throughput increased consistently as virtual users increased, reaching approximately 746 RPS at 1,000 VUs.
+- p95 response time increased at higher load levels, reaching 26.76 ms at 1,000 VUs.
+- All executions remained within the configured p95 threshold of 500 ms.
+- No HTTP request failures were observed, and all checks passed.
+- Results are based on a local test environment where the application and k6 load generator share the same machine.
 
 ### Important Test Environment Limitation
 
@@ -345,6 +367,15 @@ The chart illustrates how request throughput changes as concurrent virtual users
 ![Response Time Chart](reports/response_time_chart.png)
 
 The chart illustrates average and p95 response-time trends across different load levels.
+
+**Historical Performance Charts:**
+
+In addition to the current execution charts, the framework generates historical charts to compare performance across multiple test runs:
+
+- `historical_trends.png` — Tracks p95 response-time changes across executions.
+- `historical_throughput.png` — Tracks throughput changes across executions.
+
+These charts help identify performance trends and potential regressions over time.
 
 ## Monitoring and Observability
 
@@ -423,6 +454,13 @@ The history includes:
 Historical data is stored in:
 
 `results/performance_history.csv`
+
+**Execution Notes:**
+- Generate all nine load-test summary JSON files before recording a new execution.
+- Each recording creates a unique execution ID grouping the nine load levels.
+- At least two recorded executions are required for meaningful historical comparison.
+- Run `record_history.py` only once per fresh batch to avoid recording duplicate measurements.
+- Historical records are currently maintained locally in CSV format and are not yet persisted across GitHub Actions runs.
 
 ### 3. Historical Trend Analysis and Regression Detection
 
@@ -514,6 +552,10 @@ GitHub Actions workflow:
 `.github/workflows/performance-tests.yml`
 
 [View GitHub Actions Pipeline](https://github.com/nitishbr06/performance-testing-framework/actions)
+
+**Historical Tracking Limitation:**
+
+Historical performance tracking currently uses local CSV-based storage (`results/performance_history.csv`). GitHub Actions uploads individual test summaries as workflow artifacts, but persistent historical comparison across CI executions has not yet been implemented.
 
 ## Limitations
 
