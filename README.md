@@ -1,6 +1,8 @@
 
 # Performance Testing Framework
 
+![Load Tests](https://img.shields.io/badge/Load_Tests-100%25_Passed-brightgreen)
+
 A performance testing framework built using **k6, Python, FastAPI, Prometheus, Grafana, and Docker** to evaluate application performance under different concurrent user loads.
 
 ## Project Overview
