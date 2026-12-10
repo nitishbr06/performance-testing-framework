@@ -587,13 +587,21 @@ Historical performance tracking currently uses local CSV-based storage (`results
 
 ## Conclusion
 
-This project demonstrates an end-to-end performance testing framework covering load generation, application monitoring, metrics analysis, automated reporting, and CI/CD execution.
+This project demonstrates an end-to-end performance testing framework covering load generation, stress and endurance testing, application monitoring, historical performance analysis, automated reporting, regression detection, and CI/CD execution.
 
-Using k6, FastAPI, Prometheus, Grafana, cAdvisor, Python, and GitHub Actions, the framework provides a structured approach to evaluating application behavior under different workloads.
+Using k6, FastAPI, Prometheus, Grafana, cAdvisor, Python, and GitHub Actions, the framework provides a structured approach to evaluating application behavior across different workload levels.
 
-The implementation establishes a foundation for identifying performance bottlenecks, monitoring application and container health, analyzing response-time trends, and validating performance thresholds.
+The implementation demonstrates the ability to:
+- Design and execute load, stress, endurance, and mixed-workload tests.
+- Monitor application metrics and container resource utilization.
+- Validate response times, throughput, HTTP error rates, and functional checks against defined thresholds.
+- Generate automated performance reports and visualizations.
+- Maintain historical execution records and identify potential performance regressions.
+- Integrate smoke and lightweight load tests into a GitHub Actions pipeline.
 
-The framework can be extended with database-backed scenarios, spike testing, distributed load generation, and deeper infrastructure monitoring.
+The framework also highlights practical considerations such as test-environment resource constraints and the importance of comparing repeatable executions before drawing performance conclusions.
+
+Future enhancements could include database-backed workloads, spike testing, distributed load generation, persistent CI-based historical tracking, and deeper infrastructure monitoring.
 
 ## Author
 
