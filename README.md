@@ -93,18 +93,22 @@ performance-testing-framework/
 ├── monitoring/
 │   └── prometheus/
 │       └── prometheus.yml
-│
 ├── reporting/
-│   └── validate_results.py
-│
+│   ├── validate_results.py
+│   ├── record_history.py
+│   └── analyze_history.py
 ├── results/
 │   └── summary_<vus>vus.json
+|   └── performance_history.csv
 │
 ├── reports/
 │   ├── performance_report.md
 │   ├── throughput_chart.png
 │   ├── response_time_chart.png
 │   └── grafana-dashboard.png
+|   ├── regression_report.md
+|   ├── historical_trends.png
+|   └── historical_throughput.png
 │
 ├── docker-compose.yml
 ├── requirements.txt
@@ -388,9 +392,9 @@ It includes:
 
 ## Automated Reporting
 
-The framework includes a Python reporting utility that processes k6 JSON summary files and generates consolidated performance reports.
+The framework includes Python-based reporting utilities that process k6 JSON summary files, validate performance thresholds, maintain historical execution records, and detect potential performance regressions.
 
-### Generate Performance Report
+### 1. Generate Performance Report
 
 After exporting the k6 summary files, run:
 
@@ -398,23 +402,75 @@ After exporting the k6 summary files, run:
 python reporting/validate_results.py
 ```
 
-### Generated Artifacts
+### 2. Historical Performance Tracking
 
-The reporting script generates:
+The framework maintains historical performance metrics across multiple test executions using CSV-based storage.
+
+Record a new execution after refreshing the k6 summary JSON files:
+
+```bash
+python reporting/record_history.py
+```
+
+The history includes:
+
+- Unique execution ID and UTC timestamp.
+- Virtual users (VUs) and total requests.
+- Throughput (requests per second).
+- Average and p95 response time.
+- HTTP error rate and functional check success rate.
+
+Historical data is stored in:
+
+`results/performance_history.csv`
+
+### 3. Historical Trend Analysis and Regression Detection
+
+Analyze historical executions and identify potential performance regressions:
+
+```bash
+python reporting/analyze_history.py
+```
+
+The analysis compares the latest execution against the previous execution at each load level.
+
+Configured regression thresholds:
+
+- p95 response-time increase greater than 20%.
+- Throughput reduction greater than 20%.
+- HTTP error rate greater than 1%.
+- Functional check success rate below 100%.
+
+The analysis generates:
+
+- `reports/regression_report.md` — Historical execution summary and potential regression findings.
+- `reports/historical_trends.png` — Historical p95 response-time trends.
+- `reports/historical_throughput.png` — Historical throughput trends.
+
+Regression findings are reported as potential regressions and should be investigated before concluding that an application defect exists.
+
+### 4. Generated Performance Artifacts
+
+The reporting utilities generate:
 
 - `reports/performance_report.md` — Consolidated performance results and threshold status.
 - `reports/throughput_chart.png` — Throughput visualization.
 - `reports/response_time_chart.png` — Response-time visualization.
+- `reports/regression_report.md` — Historical performance analysis and regression findings.
+- `reports/historical_trends.png` — Historical p95 response-time chart.
+- `reports/historical_throughput.png` — Historical throughput chart.
 
-### Automated Validation
+### 5. Automated Validation
 
-The reporting utility independently evaluates:
+The reporting utilities independently evaluate:
 
 - p95 response time against the configured threshold.
 - HTTP failure rate against the configured threshold.
 - Functional check success rate.
+- Historical p95 response-time degradation.
+- Historical throughput reduction.
 
-It generates PASS/FAIL status for each load level and an overall execution summary.
+The framework generates PASS/FAIL status for individual load levels and reports potential regressions across comparable executions.
 
 ## CI/CD Integration – GitHub Actions
 
@@ -474,7 +530,6 @@ GitHub Actions workflow:
 - Add spike testing to evaluate application behavior during sudden traffic surges.
 - Introduce database-backed application scenarios for more realistic testing.
 - Add configurable performance thresholds for different environments.
-- Implement historical performance trend analysis across test executions.
 - Explore distributed load generation to simulate larger workloads.
 - Extend infrastructure monitoring with host-level resource metrics.
 
